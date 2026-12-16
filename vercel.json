@@ -1,50 +1,23 @@
-
-cd C:\xampp\htdocs\wellnest
-$utf8 = New-Object System.Text.UTF8Encoding($false)
-
-# 1. Create public/ folder so Vercel never downloads root .php files as static files
-New-Item -ItemType Directory -Path "C:\xampp\htdocs\wellnest\public" -Force | Out-Null
-[System.IO.File]::WriteAllText("C:\xampp\htdocs\wellnest\public\robots.txt", "User-agent: *`nAllow: /`n", $utf8)
-
-# 2. Force HTML Content-Type header in api/index.php (except CSV export)
-New-Item -ItemType Directory -Path "C:\xampp\htdocs\wellnest\api" -Force | Out-Null
-$apiIndex = @'
-<?php
-if (($_GET['action'] ?? '') !== 'export_csv') {
-    header('Content-Type: text/html; charset=utf-8');
-}
-chdir(dirname(__DIR__));
-require dirname(__DIR__) . '/index.php';
-'@
-$apiBackend = @'
-<?php
-chdir(dirname(__DIR__));
-require dirname(__DIR__) . '/backend.php';
-'@
-[System.IO.File]::WriteAllText("C:\xampp\htdocs\wellnest\api\index.php", $apiIndex, $utf8)
-[System.IO.File]::WriteAllText("C:\xampp\htdocs\wellnest\api\backend.php", $apiBackend, $utf8)
-
-# 3. Use routes + outputDirectory so all traffic runs through vercel-php
-$vercelJson = @'
 {
   "version": 2,
   "framework": null,
-  "outputDirectory": "public",
   "functions": {
     "api/*.php": {
       "runtime": "vercel-php@0.9.0"
     }
   },
   "routes": [
-    { "src": "/backend\\.php", "dest": "/api/backend.php" },
-    { "src": "/index\\.php", "dest": "/api/index.php" },
-    { "src": "/(.*)", "dest": "/api/index.php" }
+    {
+      "src": "/backend\\.php",
+      "dest": "/api/backend.php"
+    },
+    {
+      "src": "/index\\.php",
+      "dest": "/api/index.php"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/api/index.php"
+    }
   ]
 }
-'@
-[System.IO.File]::WriteAllText("C:\xampp\htdocs\wellnest\vercel.json", $vercelJson, $utf8)
-
-# 4. Commit and push to trigger automatic Vercel redeploy
-git add vercel.json api public index.php backend.php database.sql
-git commit -m "Fix Vercel PHP routing to render HTML instead of downloading"
-git push
