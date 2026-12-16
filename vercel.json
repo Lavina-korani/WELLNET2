@@ -8,11 +8,11 @@
   },
   "routes": [
     {
-      "src": "/backend\\.php",
+      "src": "/backend[.]php",
       "dest": "/api/backend.php"
     },
     {
-      "src": "/index\\.php",
+      "src": "/index[.]php",
       "dest": "/api/index.php"
     },
     {
